@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "repetidor",
+  "version": "1.0.0",
+  "name": "Repetidor",
+  "environment": "client",
+  "entrypoints": { "client": ["com.repetidor.Repetidor"] },
+  "depends": { "fabricloader": "*", "minecraft": "1.21.11", "fabric-api": "*" }
+}
