@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "id": "Tiers",
+  "id": "tiers",
   "version": "1.0.0",
   "name": "Tiers pvp",
   "environment": "client",
