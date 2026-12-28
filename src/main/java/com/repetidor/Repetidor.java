@@ -13,7 +13,7 @@ import net.minecraft.world.phys.Vec3;
 import org.lwjgl.glfw.GLFW;
 
 public class Repetidor implements ClientModInitializer {
-    private record Paso(boolean[] teclas, float yaw, float pitch, int slot) {}
+    private record Paso(boolean[] teclas, float yaw, float pitch, int slot, Vec3 pos) {}
 
     private static final int MAX_PASOS = 30 * 20; // 30 segundos a 20 ticks
 
@@ -85,7 +85,7 @@ public class Repetidor implements ClientModInitializer {
         boolean[] estado = new boolean[c.length];
         for (int i = 0; i < c.length; i++) estado[i] = c[i].isDown();
         pasos.add(new Paso(estado, mc.player.getYRot(), mc.player.getXRot(),
-            mc.player.getInventory().getSelectedSlot()));
+            mc.player.getInventory().getSelectedSlot(), mc.player.position()));
         if (pasos.size() >= MAX_PASOS) {
             detener(mc, "Límite de 30 s: grabación guardada");
         }
@@ -96,7 +96,7 @@ public class Repetidor implements ClientModInitializer {
         double dz = inicio.z - mc.player.getZ();
         double distancia = Math.sqrt(dx * dx + dz * dz);
         for (KeyMapping k : controles(mc)) k.setDown(false);
-        if (distancia < 0.3) {
+        if (distancia < 0.15) {
             volviendo = false;
             antes = new boolean[9];
             return;
@@ -107,7 +107,7 @@ public class Repetidor implements ClientModInitializer {
         }
         mc.player.setYRot((float) Math.toDegrees(Math.atan2(-dx, dz)));
         mc.options.keyUp.setDown(true);
-        mc.options.keyShift.setDown(distancia < 1.0); // frena al llegar
+        mc.options.keyShift.setDown(distancia < 1.5); // frena al llegar
         mc.options.keyJump.setDown(mc.player.horizontalCollision);
     }
 
@@ -126,6 +126,8 @@ public class Repetidor implements ClientModInitializer {
             c[i].setDown(p.teclas()[i]);
         }
         antes = p.teclas();
+        corregir(mc, p);
+        if (!repitiendo) return;
         mc.player.setYRot(p.yaw());
         mc.player.setXRot(p.pitch());
         mc.player.getInventory().setSelectedSlot(p.slot());
@@ -134,6 +136,27 @@ public class Repetidor implements ClientModInitializer {
             volviendo = true;
             ticksVuelta = 0;
         }
+    }
+
+    // Ajusta las teclas de movimiento para no salirse del recorrido grabado
+    private void corregir(Minecraft mc, Paso p) {
+        Vec3 meta = indice + 1 < pasos.size() ? pasos.get(indice + 1).pos() : p.pos();
+        Vec3 velocidad = mc.player.getDeltaMovement();
+        double dx = meta.x - mc.player.getX() - velocidad.x;
+        double dz = meta.z - mc.player.getZ() - velocidad.z;
+        double error = Math.sqrt(dx * dx + dz * dz);
+        if (error > 4) {
+            detener(mc, "Me salí demasiado del recorrido");
+            return;
+        }
+        if (error < 0.12) return; // va bien: se usan las teclas grabadas
+        double rad = Math.toRadians(p.yaw());
+        double adelante = -dx * Math.sin(rad) + dz * Math.cos(rad);
+        double izquierda = dx * Math.cos(rad) + dz * Math.sin(rad);
+        mc.options.keyUp.setDown(adelante > 0.08);
+        mc.options.keyDown.setDown(adelante < -0.08);
+        mc.options.keyLeft.setDown(izquierda > 0.08);
+        mc.options.keyRight.setDown(izquierda < -0.08);
     }
 
     private void detener(Minecraft mc, String mensaje) {
