@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "id": "tiers",
+  "id": "repetidor",
   "version": "1.0.0",
-  "name": "Tiers pvp",
+  "name": "tiers",
   "environment": "client",
-  "entrypoints": { "client": ["com.repetidor.repetidor"] },
+  "entrypoints": { "client": ["com.repetidor.Repetidor"] },
   "depends": { "fabricloader": "*", "minecraft": "1.21.11", "fabric-api": "*" }
 }
